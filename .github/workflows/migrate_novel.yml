@@ -1,0 +1,40 @@
+name: Migrate Snowmelt Summer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/migrate_novel.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Target
+        uses: actions/checkout@v4
+        with:
+          path: target
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout Source
+        uses: actions/checkout@v4
+        with:
+          repository: qingxuan-dev/-
+          path: src
+
+      - name: Replace Content with Snowmelt Summer
+        run: |
+          cd target
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' -exec rm -rf {} +
+          cp -a ../src/novels/xuerong-zhixia/. .
+          if [ ! -f README.md ]; then
+            printf "# 雪融之夏 (Snowmelt Summer)\n\n《雪融之夏》小说正文与阅读页面归档。\n" > README.md
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Migrate Snowmelt Summer content and clear legacy files" || true
+          git push origin HEAD:main
